@@ -20,6 +20,7 @@ from contextlib import asynccontextmanager
 import cv2
 import numpy as np
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 
 from .pipeline import Extractor
@@ -49,6 +50,12 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Appliance label extractor", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 def check_key(x_api_key: str | None = Header(default=None)):

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Appliance Label Extractor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --code-bg: #0b1120;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 840px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    header p {
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-ok { background: rgba(16, 185, 129, 0.2); color: var(--success); border: 1px solid var(--success); }
+    .badge-warning { background: rgba(245, 158, 11, 0.2); color: var(--warning); border: 1px solid var(--warning); }
+    .badge-error { background: rgba(239, 68, 68, 0.2); color: var(--error); border: 1px solid var(--error); }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.3);
+    }
+    .dropzone {
+      border: 2px dashed var(--card-border);
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: rgba(15, 23, 42, 0.4);
+      position: relative;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.05);
+    }
+    .dropzone svg {
+      width: 48px;
+      height: 48px;
+      fill: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .dropzone p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+    }
+    .dropzone span {
+      color: var(--primary);
+      font-weight: 600;
+    }
+    #fileInput { display: none; }
+    .preview-container {
+      display: none;
+      margin-top: 16px;
+      text-align: center;
+    }
+    .preview-container img {
+      max-height: 260px;
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+    }
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 18px;
+      align-items: center;
+    }
+    .input-field {
+      flex: 1;
+      padding: 12px 16px;
+      background: var(--code-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .input-field:focus {
+      border-color: var(--primary);
+    }
+    button.btn-primary {
+      padding: 12px 24px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s ease;
+    }
+    button.btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+    button.btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid #ffffff40;
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .results-card {
+      display: none;
+    }
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .field-box {
+      background: var(--code-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 16px;
+      position: relative;
+    }
+    .field-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .field-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .field-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 6px;
+      color: var(--text-muted);
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255,255,255,0.18); color: var(--text); }
+    .json-box {
+      margin-top: 20px;
+      background: var(--code-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      max-height: 250px;
+    }
+    footer {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    footer a { color: var(--primary); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔍 Appliance Label Extractor</h1>
+      <p>Offline multi-brand OCR model & serial extraction API</p>
+    </header>
+
+    <div class="card">
+      <div class="dropzone" id="dropzone">
+        <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+        <p>Drag & drop appliance label image here, or <span>browse file</span></p>
+        <p style="font-size: 0.8rem; margin-top: 4px;">Supports JPG, PNG, WEBP</p>
+        <input type="file" id="fileInput" accept="image/*">
+      </div>
+
+      <div class="preview-container" id="previewContainer">
+        <img id="imagePreview" alt="Label Preview">
+      </div>
+
+      <div class="controls">
+        <input type="url" id="apiBaseUrl" class="input-field" placeholder="Backend API URL (e.g. https://your-api.hf.space or http://localhost:8000)">
+        <input type="text" id="brandHint" class="input-field" placeholder="Brand hint (optional, e.g. LG, Samsung, Whirlpool)">
+        <button id="extractBtn" class="btn-primary" disabled>
+          <div class="spinner" id="spinner"></div>
+          <span id="btnText">Extract Label</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card results-card" id="resultsCard">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 12px;">
+        <h2 style="font-size: 1.15rem; font-weight: 600;">Extraction Result</h2>
+        <span class="badge" id="statusBadge">OK</span>
+      </div>
+
+      <div class="results-grid">
+        <div class="field-box">
+          <div class="field-label">Model Number</div>
+          <div class="field-value" id="modelValue">-</div>
+          <div class="field-sub" id="modelConf">Confidence: -</div>
+          <button class="copy-btn" onclick="copyText('modelValue')">Copy</button>
+        </div>
+        <div class="field-box">
+          <div class="field-label">Serial Number</div>
+          <div class="field-value" id="serialValue">-</div>
+          <div class="field-sub" id="serialConf">Confidence: -</div>
+          <button class="copy-btn" onclick="copyText('serialValue')">Copy</button>
+        </div>
+        <div class="field-box">
+          <div class="field-label">Brand</div>
+          <div class="field-value" id="brandValue">-</div>
+          <div class="field-sub" id="productCode">Product Code: None</div>
+        </div>
+        <div class="field-box">
+          <div class="field-label">Performance</div>
+          <div class="field-value" id="elapsedValue">-</div>
+          <div class="field-sub" id="rotationUsed">Rotation: 0°</div>
+        </div>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 6px;">RAW JSON RESPONSE</div>
+        <pre class="json-box" id="jsonBox"></pre>
+      </div>
+    </div>
+
+    <footer>
+      API documentation available at <a id="docsLink" href="/docs" target="_blank">/docs</a> &bull; Health check at <a id="healthLink" href="/health" target="_blank">/health</a>
+    </footer>
+  </div>
+
+  <script>
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const previewContainer = document.getElementById('previewContainer');
+    const imagePreview = document.getElementById('imagePreview');
+    const extractBtn = document.getElementById('extractBtn');
+    const spinner = document.getElementById('spinner');
+    const btnText = document.getElementById('btnText');
+    const brandHint = document.getElementById('brandHint');
+    const apiBaseInput = document.getElementById('apiBaseUrl');
+    const docsLink = document.getElementById('docsLink');
+    const healthLink = document.getElementById('healthLink');
+    const resultsCard = document.getElementById('resultsCard');
+
+    const params = new URLSearchParams(window.location.search);
+    const initialApiBase = (params.get('api') || localStorage.getItem('extractor_api_base') || 'http://localhost:8000').replace(/\/+$/, '');
+    apiBaseInput.value = initialApiBase;
+
+    function getApiBase() {
+      return apiBaseInput.value.trim().replace(/\/+$/, '');
+    }
+
+    function syncFooterLinks() {
+      const base = getApiBase();
+      docsLink.href = (base ? base : '') + '/docs';
+      healthLink.href = (base ? base : '') + '/health';
+    }
+
+    apiBaseInput.addEventListener('input', () => {
+      localStorage.setItem('extractor_api_base', getApiBase());
+      syncFooterLinks();
+    });
+    syncFooterLinks();
+
+    let selectedFile = null;
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
+    });
+
+    function handleFile(file) {
+      if (!file.type.startsWith('image/')) {
+        alert('Please select an image file');
+        return;
+      }
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        imagePreview.src = e.target.result;
+        previewContainer.style.display = 'block';
+        extractBtn.disabled = false;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    extractBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      extractBtn.disabled = true;
+      spinner.style.display = 'inline-block';
+      btnText.innerText = 'Extracting...';
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      const hint = brandHint.value.trim();
+      const apiBase = getApiBase();
+      let url = (apiBase ? apiBase : '') + '/extract';
+      if (hint) url += '?brand_hint=' + encodeURIComponent(hint);
+
+      try {
+        const res = await fetch(url, { method: 'POST', body: formData });
+        const data = await res.json();
+        renderResult(data);
+      } catch (err) {
+        alert('Extraction failed: ' + err.message);
+      } finally {
+        extractBtn.disabled = false;
+        spinner.style.display = 'none';
+        btnText.innerText = 'Extract Label';
+      }
+    });
+
+    function renderResult(data) {
+      resultsCard.style.display = 'block';
+      document.getElementById('modelValue').innerText = data.model || 'Not found';
+      document.getElementById('modelConf').innerText = 'Confidence: ' + Math.round((data.model_confidence || 0) * 100) + '%';
+      document.getElementById('serialValue').innerText = data.serial || 'Not found';
+      document.getElementById('serialConf').innerText = 'Confidence: ' + Math.round((data.serial_confidence || 0) * 100) + '%';
+      document.getElementById('brandValue').innerText = data.brand || 'Generic / Unknown';
+      document.getElementById('productCode').innerText = data.product_code ? ('Code: ' + data.product_code) : 'Code: None';
+      document.getElementById('elapsedValue').innerText = (data.elapsed_ms || 0) + ' ms';
+      document.getElementById('rotationUsed').innerText = 'Rotation: ' + (data.rotation_used || 0) + '°';
+
+      const badge = document.getElementById('statusBadge');
+      badge.className = 'badge';
+      if (data.status === 'ok') {
+        badge.classList.add('badge-ok');
+        badge.innerText = 'Verified (OK)';
+      } else if (data.status === 'low_confidence') {
+        badge.classList.add('badge-warning');
+        badge.innerText = 'Needs Review';
+      } else {
+        badge.classList.add('badge-error');
+        badge.innerText = data.status || 'Failed';
+      }
+
+      document.getElementById('jsonBox').innerText = JSON.stringify(data, null, 2);
+      resultsCard.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function copyText(elementId) {
+      const val = document.getElementById(elementId).innerText;
+      if (!val || val === 'Not found') return;
+      navigator.clipboard.writeText(val).then(() => {
+        alert('Copied: ' + val);
+      });
+    }
+  </script>
+</body>
+</html>
+

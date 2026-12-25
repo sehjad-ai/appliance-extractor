@@ -20,20 +20,65 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.10"
-          cache: pip
 
-      - name: Install system libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1
+      - name: Cache Python virtualenv
+        id: cache-venv
+        uses: actions/cache@v4
+        with:
+          path: .venv
+          key: ${{ runner.os }}-py310-venv-${{ hashFiles('requirements.txt') }}
 
-      - name: Install Python dependencies
+      - name: Install missing system libraries
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          MISSING=""
+          for pkg in libgl1 libglib2.0-0 libgomp1; do
+            if dpkg -s "$pkg" >/dev/null 2>&1; then
+              echo "$pkg is already installed, skipping."
+            else
+              MISSING="$MISSING $pkg"
+            fi
+          done
+          if [ -n "$MISSING" ]; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends $MISSING
+          else
+            echo "All system libraries already installed."
+          fi
+
+      - name: Validate & install Python dependencies
+        run: |
+          if [ ! -d ".venv" ]; then
+            python -m venv .venv
+          fi
+          .venv/bin/python - <<'EOF'
+          import importlib.metadata
+          import re
+          import subprocess
+          import sys
+
+          missing = []
+          with open("requirements.txt", "r", encoding="utf-8") as f:
+              for raw in f:
+                  line = raw.strip()
+                  if not line or line.startswith("#"):
+                      continue
+                  pkg = re.split(r"[<>=!~\[]", line, maxsplit=1)[0].strip()
+                  try:
+                      ver = importlib.metadata.version(pkg)
+                      print(f"{pkg} ({ver}) is already installed, ignoring.")
+                  except importlib.metadata.PackageNotFoundError:
+                      missing.append(line)
+
+          if missing:
+              print("Installing missing packages:", missing)
+              subprocess.check_call([sys.executable, "-m", "pip", "install", "--upgrade", "pip"])
+              subprocess.check_call([sys.executable, "-m", "pip", "install", *missing])
+          else:
+              print("All Python packages are already installed.")
+          EOF
 
       - name: Run unit tests
-        run: python -m unittest discover -s tests -v
+        run: .venv/bin/python -m unittest discover -s tests -v
 
       - name: Verify FastAPI app loads
-        run: python -c "from app.main import app; print('Loaded:', app.title)"
+        run: .venv/bin/python -c "from app.main import app; print('Loaded:', app.title)"

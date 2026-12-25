@@ -5,13 +5,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "Dockerfile"
       - "README.md"
       - "requirements.txt"
+      - "space.py"
       - "app/**"
       - "models/**"
-      - "scripts/**"
-      - "yolov8n.pt"
       - ".github/workflows/deploy-space.yml"
 
 permissions:
@@ -48,17 +46,13 @@ jobs:
             "https://huggingface.co/api/spaces/$space_id")
           if [ "$status" = "404" ]; then
             create_status=$(jq -n --arg name "appliance-extractor-api" \
-              '{type:"space", name:$name, sdk:"docker", private:false}' \
+              '{type:"space", name:$name, sdk:"gradio", private:false}' \
               | curl --silent --show-error \
                 -o "$RUNNER_TEMP/create-space.json" -w '%{http_code}' \
                 -X POST https://huggingface.co/api/repos/create \
                 -H "Authorization: Bearer $HF_TOKEN" \
                 -H "Content-Type: application/json" --data-binary @-)
-            if [ "$create_status" = "402" ]; then
-              echo "::warning::Hugging Face requires a PRO subscription or an eligible paid hardware entitlement to host this Docker Space."
-              echo "::notice::No files were changed. Subscribe or add eligibility in Hugging Face, then rerun this workflow."
-              exit 0
-            elif [ "$create_status" != "200" ] && [ "$create_status" != "201" ]; then
+            if [ "$create_status" != "200" ] && [ "$create_status" != "201" ]; then
               cat "$RUNNER_TEMP/create-space.json"
               exit 1
             fi
@@ -82,13 +76,12 @@ jobs:
           GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
             git clone "https://huggingface.co/spaces/$space_id" "$space_dir"
 
-          cp Dockerfile README.md requirements.txt "$space_dir/"
-          cp -R app models scripts "$space_dir/"
-          cp yolov8n.pt "$space_dir/"
+          cp README.md requirements.txt space.py "$space_dir/"
+          cp -R app models "$space_dir/"
 
           git -C "$space_dir" lfs install --local
           git -C "$space_dir" lfs track "*.pt"
-          git -C "$space_dir" add Dockerfile README.md requirements.txt app models scripts yolov8n.pt .gitattributes
+          git -C "$space_dir" add README.md requirements.txt space.py app models .gitattributes
           if ! git -C "$space_dir" diff --cached --quiet; then
             git -C "$space_dir" -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \

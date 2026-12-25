@@ -9,3 +9,4 @@ paddleocr==2.7.3
 zxing-cpp==2.2.0
 torch
 ultralytics
+gradio==5.49.1

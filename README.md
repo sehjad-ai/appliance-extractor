@@ -1,27 +1,26 @@
 ---
 title: Appliance Label Extractor
-sdk: docker
-app_port: 7860
+sdk: gradio
+sdk_version: 5.49.1
+app_file: space.py
 ---
 
 # Appliance label extractor (offline)
 
 Upload a photo of an appliance sticker, get the **model number** and **serial number** as JSON.
-No external API. OCR models are baked into the Docker image.
+The Gradio app runs the OCR and extraction pipeline directly in the Hugging Face Space.
 
-## Public API deployment
+## Public deployment
 
-The GitHub Pages site needs this API to be running separately. To host it on Hugging Face:
+The frontend is hosted on GitHub Pages and calls this public Gradio Space for extraction. To deploy:
 
 1. Create a Hugging Face access token with write access, then add it to the GitHub repository as an Actions secret named `HF_TOKEN`.
 2. In the repository's Actions variables, add `HF_DEPLOY_ENABLED` with value `true`.
-3. Run the **Deploy API to Hugging Face Space** workflow from the Actions tab. It creates a public Docker Space named `appliance-extractor-api` under the token owner and deploys the API. Future pushes to `main` that change the API will deploy automatically.
+3. Run the **Deploy API to Hugging Face Space** workflow from the Actions tab. It creates a public Gradio Space named `appliance-extractor-api` under the token owner and deploys the app. Future pushes to `main` that change the app will deploy automatically.
 
-Docker Spaces require Hugging Face PRO or an eligible paid hardware entitlement. If the workflow reports HTTP 402, deployment is paused until the account has a supported Docker-Space entitlement; the workflow exits successfully and provides instructions in the job summary.
+The public Space URL is `https://sehjad-tambadia-appliance-extractor-api.hf.space`. GitHub Pages uses this URL automatically; no localhost or API URL configuration is needed.
 
-The API URL is `https://sehjad-tambadia-appliance-extractor-api.hf.space`. The public frontend uses this URL by default and replaces any previously saved localhost URL.
-
-## Run without Docker (simplest)
+## Run locally
 
 Use **Python 3.10 or 3.11** (PaddlePaddle 2.6 does not support 3.12 yet).
 
@@ -55,14 +54,8 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 Then open http://localhost:8000/docs in a browser to upload an image and try `/extract`.
 
-## Run with Docker (optional, for deployment later)
-
 ```bash
-docker build -t label-extractor .
-docker run -p 8000:8000 -e EXTRACTOR_API_KEY=change-me label-extractor
-
-curl -X POST http://localhost:8000/extract \
-     -H "X-API-Key: change-me" -F "file=@label.jpg"
+python space.py
 ```
 
 Response:

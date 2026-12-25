@@ -17,6 +17,8 @@ The GitHub Pages site needs this API to be running separately. To host it on Hug
 2. In the repository's Actions variables, add `HF_DEPLOY_ENABLED` with value `true`.
 3. Run the **Deploy API to Hugging Face Space** workflow from the Actions tab. It creates a public Docker Space named `appliance-extractor-api` under the token owner and deploys the API. Future pushes to `main` that change the API will deploy automatically.
 
+Docker Spaces require Hugging Face PRO or an eligible paid hardware entitlement. If the workflow reports HTTP 402, deployment is paused until the account has a supported Docker-Space entitlement; the workflow exits successfully and provides instructions in the job summary.
+
 The API URL is `https://sehjad-tambadia-appliance-extractor-api.hf.space`. The public frontend uses this URL by default and replaces any previously saved localhost URL.
 
 ## Run without Docker (simplest)

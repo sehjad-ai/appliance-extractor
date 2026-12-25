@@ -18,6 +18,8 @@ The frontend is hosted on GitHub Pages and calls this public Gradio Space for ex
 2. In the repository's Actions variables, add `HF_DEPLOY_ENABLED` with value `true`.
 3. Run the **Deploy API to Hugging Face Space** workflow from the Actions tab. It creates a public Gradio Space named `appliance-extractor-api` under the token owner and deploys the app. Future pushes to `main` that change the app will deploy automatically.
 
+Hugging Face currently requires PRO to run Gradio Spaces on free `cpu-basic` hardware. A free account cannot host this backend; the workflow will report this restriction if Space creation is rejected.
+
 The public Space URL is `https://sehjad-tambadia-appliance-extractor-api.hf.space`. GitHub Pages uses this URL automatically; no localhost or API URL configuration is needed.
 
 ## Run locally

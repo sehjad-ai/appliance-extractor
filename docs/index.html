@@ -254,6 +254,7 @@
       </div>
 
       <div class="controls">
+        <input type="url" id="apiBaseUrl" class="input-field" placeholder="Backend API URL (paste the active Colab Gradio link)">
         <input type="text" id="brandHint" class="input-field" placeholder="Brand hint (optional, e.g. LG, Samsung, Whirlpool)">
         <button id="extractBtn" class="btn-primary" disabled>
           <div class="spinner" id="spinner"></div>
@@ -300,8 +301,9 @@
     </div>
 
     <footer>
-      <a id="docsLink" href="https://sehjad-tambadia-appliance-extractor-api.hf.space" target="_blank">Open hosted Gradio app</a>
-      &bull; <a id="healthLink" href="https://sehjad-tambadia-appliance-extractor-api.hf.space" target="_blank">Space status</a>
+      <a id="docsLink" href="#" target="_blank">Open backend app</a>
+      &bull; <a id="healthLink" href="#" target="_blank">Backend status</a>
+      &bull; <a href="https://colab.research.google.com/github/sehjad-ai/appliance-extractor/blob/main/colab.ipynb" target="_blank" rel="noopener">Start temporary free backend</a>
     </footer>
   </div>
 
@@ -314,13 +316,33 @@
     const spinner = document.getElementById('spinner');
     const btnText = document.getElementById('btnText');
     const brandHint = document.getElementById('brandHint');
+    const apiBaseInput = document.getElementById('apiBaseUrl');
     const docsLink = document.getElementById('docsLink');
     const healthLink = document.getElementById('healthLink');
     const resultsCard = document.getElementById('resultsCard');
 
-    const defaultApiBase = 'https://sehjad-tambadia-appliance-extractor-api.hf.space';
-    docsLink.href = defaultApiBase;
-    healthLink.href = defaultApiBase;
+    const params = new URLSearchParams(window.location.search);
+    const savedApiBase = localStorage.getItem('extractor_api_base') || '';
+    const isLocalhostApi = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(:\d+)?(?:\/|$)/i.test(savedApiBase);
+    if (isLocalhostApi) localStorage.removeItem('extractor_api_base');
+    const initialApiBase = (params.get('api') || (isLocalhostApi ? '' : savedApiBase)).replace(/\/+$/, '');
+    apiBaseInput.value = initialApiBase;
+
+    function getApiBase() {
+      return apiBaseInput.value.trim().replace(/\/+$/, '');
+    }
+
+    function syncFooterLinks() {
+      const base = getApiBase();
+      docsLink.href = base || '#';
+      healthLink.href = base || '#';
+    }
+
+    apiBaseInput.addEventListener('input', () => {
+      localStorage.setItem('extractor_api_base', getApiBase());
+      syncFooterLinks();
+    });
+    syncFooterLinks();
 
     let selectedFile = null;
 
@@ -364,8 +386,12 @@
       const hint = brandHint.value.trim();
 
       try {
+        const apiBase = getApiBase();
+        if (!apiBase) {
+          throw new Error('Start the Colab notebook and paste its active Gradio link into Backend API URL.');
+        }
         const imageData = await readFileAsDataUrl(selectedFile);
-        const queued = await fetch(defaultApiBase + '/gradio_api/call/extract_label', {
+        const queued = await fetch(apiBase + '/gradio_api/call/extract_label', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ data: [imageData, hint] })
@@ -376,7 +402,7 @@
         const { event_id: eventId } = await queued.json();
         if (!eventId) throw new Error('The extractor did not accept the request. Please try again.');
 
-        const completed = await fetch(defaultApiBase + '/gradio_api/call/extract_label/' + encodeURIComponent(eventId));
+        const completed = await fetch(apiBase + '/gradio_api/call/extract_label/' + encodeURIComponent(eventId));
         if (!completed.ok) {
           throw new Error('Extraction failed (' + completed.status + '). Please try again.');
         }

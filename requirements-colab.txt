@@ -1,0 +1,8 @@
+numpy<2
+protobuf>=3.20.2
+opencv-python-headless
+paddlepaddle>=3.0.0
+paddleocr>=3.0.0
+zxing-cpp
+ultralytics
+gradio==5.49.1

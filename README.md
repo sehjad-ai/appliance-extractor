@@ -20,7 +20,11 @@ The frontend is hosted on GitHub Pages and calls this public Gradio Space for ex
 
 Hugging Face currently requires PRO to run Gradio Spaces on free `cpu-basic` hardware. A free account cannot host this backend; the workflow will report this restriction if Space creation is rejected.
 
-The public Space URL is `https://sehjad-tambadia-appliance-extractor-api.hf.space`. GitHub Pages uses this URL automatically; no localhost or API URL configuration is needed.
+The public Space URL is `https://sehjad-tambadia-appliance-extractor-api.hf.space` if the Space is deployed on a plan that supports it. The GitHub Pages site never defaults to localhost; configure its Backend API URL field with the active hosted Gradio URL.
+
+## Temporary no-card option
+
+Hugging Face's free plan cannot host this Gradio service. If you do not have a payment card, open the [temporary Google Colab notebook](https://colab.research.google.com/github/sehjad-ai/appliance-extractor/blob/main/colab.ipynb) and run its cells. Use the `gradio.live` link it prints directly, or paste it into the Backend API URL field on the GitHub Pages site. The Colab session and link are temporary and stop when the runtime disconnects.
 
 ## Run locally
 

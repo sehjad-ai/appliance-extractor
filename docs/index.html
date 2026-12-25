@@ -254,7 +254,7 @@
       </div>
 
       <div class="controls">
-        <input type="url" id="apiBaseUrl" class="input-field" placeholder="Backend API URL (e.g. https://your-api.hf.space or http://localhost:8000)">
+        <input type="url" id="apiBaseUrl" class="input-field" placeholder="Backend API URL">
         <input type="text" id="brandHint" class="input-field" placeholder="Brand hint (optional, e.g. LG, Samsung, Whirlpool)">
         <button id="extractBtn" class="btn-primary" disabled>
           <div class="spinner" id="spinner"></div>
@@ -320,7 +320,10 @@
     const resultsCard = document.getElementById('resultsCard');
 
     const params = new URLSearchParams(window.location.search);
-    const initialApiBase = (params.get('api') || localStorage.getItem('extractor_api_base') || 'http://localhost:8000').replace(/\/+$/, '');
+    const defaultApiBase = 'https://sehjad-tambadia-appliance-extractor-api.hf.space';
+    const savedApiBase = localStorage.getItem('extractor_api_base');
+    const isLocalhostApi = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(:\d+)?(?:\/|$)/i.test(savedApiBase || '');
+    const initialApiBase = (params.get('api') || (isLocalhostApi ? defaultApiBase : savedApiBase) || defaultApiBase).replace(/\/+$/, '');
     apiBaseInput.value = initialApiBase;
 
     function getApiBase() {

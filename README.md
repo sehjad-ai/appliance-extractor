@@ -9,6 +9,16 @@ app_port: 7860
 Upload a photo of an appliance sticker, get the **model number** and **serial number** as JSON.
 No external API. OCR models are baked into the Docker image.
 
+## Public API deployment
+
+The GitHub Pages site needs this API to be running separately. To host it on Hugging Face:
+
+1. Create a Hugging Face access token with write access, then add it to the GitHub repository as an Actions secret named `HF_TOKEN`.
+2. In the repository's Actions variables, add `HF_DEPLOY_ENABLED` with value `true`.
+3. Run the **Deploy API to Hugging Face Space** workflow from the Actions tab. It creates a public Docker Space named `appliance-extractor-api` under the token owner and deploys the API. Future pushes to `main` that change the API will deploy automatically.
+
+The API URL is `https://sehjad-tambadia-appliance-extractor-api.hf.space`. The public frontend uses this URL by default and replaces any previously saved localhost URL.
+
 ## Run without Docker (simplest)
 
 Use **Python 3.10 or 3.11** (PaddlePaddle 2.6 does not support 3.12 yet).

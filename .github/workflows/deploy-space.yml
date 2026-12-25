@@ -1,0 +1,91 @@
+name: Deploy API to Hugging Face Space
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Dockerfile"
+      - "README.md"
+      - "requirements.txt"
+      - "app/**"
+      - "models/**"
+      - "scripts/**"
+      - "yolov8n.pt"
+      - ".github/workflows/deploy-space.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: ${{ vars.HF_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check deployment credentials
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "::error::Add a Hugging Face write token as the HF_TOKEN repository secret."
+            exit 1
+          fi
+
+      - name: Push app to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          account=$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $HF_TOKEN" \
+            https://huggingface.co/api/whoami-v2 | jq -er '.name')
+          space_id="$account/appliance-extractor-api"
+          status=$(curl --silent --show-error \
+            -H "Authorization: Bearer $HF_TOKEN" \
+            -o "$RUNNER_TEMP/space-info.json" -w '%{http_code}' \
+            "https://huggingface.co/api/spaces/$space_id")
+          if [ "$status" = "404" ]; then
+            jq -n --arg name "appliance-extractor-api" \
+              '{type:"space", name:$name, sdk:"docker", private:false}' \
+              | curl --fail-with-body --silent --show-error \
+                -X POST https://huggingface.co/api/repos/create \
+                -H "Authorization: Bearer $HF_TOKEN" \
+                -H "Content-Type: application/json" --data-binary @-
+          elif [ "$status" != "200" ]; then
+            cat "$RUNNER_TEMP/space-info.json"
+            exit 1
+          fi
+
+          space_dir="$RUNNER_TEMP/hf-space"
+          askpass="$RUNNER_TEMP/hf-askpass"
+
+          cat > "$askpass" <<'EOF'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' "hf_user" ;;
+            *Password*) printf '%s\n' "$HF_TOKEN" ;;
+          esac
+          EOF
+          chmod 700 "$askpass"
+
+          GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
+            git clone "https://huggingface.co/spaces/$space_id" "$space_dir"
+
+          cp Dockerfile README.md requirements.txt "$space_dir/"
+          cp -R app models scripts "$space_dir/"
+          cp yolov8n.pt "$space_dir/"
+
+          git -C "$space_dir" lfs install --local
+          git -C "$space_dir" lfs track "*.pt"
+          git -C "$space_dir" add Dockerfile README.md requirements.txt app models scripts yolov8n.pt .gitattributes
+          if ! git -C "$space_dir" diff --cached --quiet; then
+            git -C "$space_dir" -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "Deploy appliance extractor API"
+            GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
+              git -C "$space_dir" push origin HEAD:main
+          else
+            echo "Hugging Face Space is already up to date."
+          fi

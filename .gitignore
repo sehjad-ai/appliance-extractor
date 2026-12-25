@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+runs/
+dataset/train/
+dataset/val/
+dataset/data.yaml
+*.tmp
+.pytest_cache/
+
